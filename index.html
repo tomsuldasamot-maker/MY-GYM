@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111315">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MY GYM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MY GYM</title>
+<style>
+:root{--bg:#101214;--panel:#1b1f22;--panel2:#242a2e;--text:#f4f5f6;--muted:#aab1b6;--orange:#ff7417;--line:#343b40;--green:#76d39a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 16px;background:#15191b;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-size:28px;font-weight:900;letter-spacing:2px}.brand span{color:var(--orange)}.sub{color:var(--muted);font-size:13px;margin-top:3px}
+main{max-width:760px;margin:auto;padding:16px}.page{display:none}.page.active{display:block}
+h1{font-size:25px;margin:6px 0 16px}h2{font-size:19px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:var(--panel2);border-radius:12px;padding:14px}.stat b{display:block;font-size:25px;color:var(--orange);margin-top:5px}
+button,.btn{border:0;border-radius:11px;padding:13px 15px;background:var(--orange);color:#171717;font-size:15px;font-weight:800;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#572c27;color:#ffd9d2}
+button.full{width:100%;margin-top:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}
+input,select,textarea{width:100%;background:#111517;color:var(--text);border:1px solid #465057;border-radius:10px;padding:12px;font-size:16px;margin:5px 0 12px}
+label{font-size:13px;color:var(--muted);display:block;margin-top:8px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.exercise{background:var(--panel2);padding:12px;border-radius:12px;margin:10px 0}.setrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.setrow input{margin-bottom:5px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171b1e;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:transparent;color:var(--muted);padding:8px 5px;font-size:11px;flex:1;border-radius:9px}nav button.active{color:var(--orange);background:#29221e}
+.hidden{display:none!important}.pill{display:inline-block;background:#35261d;color:#ff9a54;padding:5px 9px;border-radius:99px;font-size:12px}
+#timerDisplay{font-size:44px;font-weight:900;text-align:center;color:var(--orange);padding:10px}
+.empty{text-align:center;color:var(--muted);padding:20px 8px}
+</style>
+</head>
+<body>
+<header><div class="brand">MY <span>GYM</span></div><div class="sub">OSOBNÍ TRÉNINKOVÝ DENÍK · OFFLINE</div></header>
+<main>
+<section id="home" class="page active">
+<h1>Tréninkový přehled</h1>
+<div class="grid">
+ <div class="stat"><span class="small muted">Tréninky celkem</span><b id="totalWorkouts">0</b></div>
+ <div class="stat"><span class="small muted">Tento týden</span><b id="weekWorkouts">0</b></div>
+ <div class="stat"><span class="small muted">Aktuální váha</span><b id="currentWeight">—</b></div>
+ <div class="stat"><span class="small muted">Osobní rekordy</span><b id="prs">0</b></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Rychlý start</h2><p class="muted small">Vytvoř si vlastní trénink a zapisuj váhy, opakování i série. Aplikace nic neposílá na internet.</p><button class="full" onclick="showPage('plans')">MOJE TRÉNINKY</button><button class="full secondary" onclick="startQuick()">ZAČÍT VOLNÝ TRÉNINK</button></div>
+<div class="card"><h2>Poslední aktivita</h2><div id="recent" class="muted small">Zatím tu nejsou žádné tréninky.</div></div>
+</section>
+<section id="plans" class="page">
+<h1>Moje tréninky</h1><div class="card"><label>Název tréninku</label><input id="planName" placeholder="Např. Hrudník + triceps"><label>Poznámka (volitelné)</label><input id="planNote" placeholder="Vlastní poznámka"><button class="full" onclick="addPlan()">PŘIDAT TRÉNINK</button></div><div id="plansList"></div>
+</section>
+<section id="session" class="page">
+<h1 id="sessionTitle">Trénink</h1>
+<div class="card"><div class="row"><div><span class="muted small">Délka tréninku</span><div id="elapsed">00:00</div></div><div><span class="muted small">Přestávka</span><div id="timerDisplay">01:30</div></div></div><div class="actions"><button class="secondary" onclick="startRest(60)">60 s</button><button class="secondary" onclick="startRest(90)">90 s</button><button class="secondary" onclick="startRest(120)">120 s</button><button class="secondary" onclick="stopRest()">Stop</button></div></div>
+<div class="card"><h2>Přidat cvik</h2><select id="exerciseSelect"></select><button class="full secondary" onclick="addExerciseToSession()">PŘIDAT CVIK</button><div class="small muted" style="margin-top:10px">U každé série zapisuj kg a počet opakování.</div></div>
+<div id="sessionExercises"></div><button class="full" onclick="finishSession()">UKONČIT A ULOŽIT TRÉNINK</button><button class="full secondary" onclick="cancelSession()">ZRUŠIT TRÉNINK</button>
+</section>
+<section id="library" class="page">
+<h1>Knihovna cviků</h1><div class="card"><label>Název cviku</label><input id="exerciseName" placeholder="Např. Bench press"><label>Svalová partie</label><select id="exerciseGroup"><option>Hrudník</option><option>Záda</option><option>Ramena</option><option>Biceps</option><option>Triceps</option><option>Nohy</option><option>Břicho</option><option>Celé tělo</option><option>Kardio</option></select><button class="full" onclick="addExercise()">PŘIDAT CVIK</button></div><div id="libraryList"></div>
+</section>
+<section id="history" class="page">
+<h1>Historie a statistiky</h1><div class="card"><h2>Záznam tělesné hmotnosti</h2><div class="row"><div><label>Váha (kg)</label><input id="weightInput" type="number" step=".1" inputmode="decimal" placeholder="107.0"></div><div><label>Obvod pasu (cm)</label><input id="waistInput" type="number" step=".5" inputmode="decimal" placeholder="volitelné"></div></div><button class="full" onclick="addMeasurement()">ULOŽIT MĚŘENÍ</button><div id="measurements"></div></div><div class="card"><h2>Tréninková historie</h2><div id="historyList"></div></div>
+</section>
+<section id="settings" class="page">
+<h1>Nastavení a záloha</h1><div class="card"><h2>Data zůstávají v iPhonu</h2><p class="muted small">MY GYM nepoužívá účet ani server. Záznamy se ukládají do úložiště tohoto prohlížeče v zařízení.</p><button class="full" onclick="exportData()">VYEXPORTOVAT ZÁLOHU</button><label>Obnovit ze záložního JSON souboru</label><input type="file" id="importFile" accept="application/json"><button class="full secondary" onclick="importData()">OBNOVIT ZÁLOHU</button></div><div class="card"><h2>Výchozí údaje</h2><p class="muted small">Cíl: redukce tuku se zachováním svalové hmoty. Trénink 4× týdně. Stravování se zatím nesleduje.</p><p class="muted small">Doporučení: zálohuj data pravidelně, zejména před změnou telefonu nebo prohlížeče.</p></div></section>
+</main>
+<nav>
+<button class="active" data-page="home" onclick="showPage('home')">⌂<br>Domů</button>
+<button data-page="plans" onclick="showPage('plans')">▤<br>Tréninky</button>
+<button data-page="library" onclick="showPage('library')">＋<br>Cviky</button>
+<button data-page="history" onclick="showPage('history')">▥<br>Historie</button>
+<button data-page="settings" onclick="showPage('settings')">⚙<br>Více</button>
+</nav>
+<script>
+const KEY='mygym_private_v1';
+let db=load(), active=null, sessionStart=0, elapsedTimer=null, restTimer=null, restEnd=0;
+function fresh(){return {plans:[],exercises:[['Bench press','Hrudník'],['Tlaky s jednoručkami','Hrudník'],['Stahování kladky','Záda'],['Přítahy v předklonu','Záda'],['Tlaky nad hlavu','Ramena'],['Bicepsový zdvih','Biceps'],['Tricepsové stahování kladky','Triceps'],['Dřep','Nohy'],['Leg press','Nohy'],['Rumunský mrtvý tah','Nohy'],['Plank','Břicho']].map((x,i)=>({id:i+1,name:x[0],group:x[1]})),history:[],measurements:[]}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){return fresh()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function uid(){return Date.now()+Math.floor(Math.random()*1000)}
+function showPage(id){if(active && id!=='session' && document.getElementById('session').classList.contains('active'))return;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));render()}
+function addPlan(){let n=document.getElementById('planName').value.trim();if(!n)return alert('Zadej název tréninku.');db.plans.push({id:uid(),name:n,note:document.getElementById('planNote').value.trim()});document.getElementById('planName').value='';document.getElementById('planNote').value='';save()}
+function deletePlan(id){if(confirm('Opravdu smazat tento trénink?')){db.plans=db.plans.filter(p=>p.id!==id);save()}}
+function beginSession(name){active={id:uid(),name,started:new Date().toISOString(),exercises:[]};sessionStart=Date.now();elapsedTimer=setInterval(()=>{let s=Math.floor((Date.now()-sessionStart)/1000);document.getElementById('elapsed').textContent=fmt(s)},1000);showPage('session');document.getElementById('sessionTitle').textContent=name;renderSession()}
+function startQuick(){beginSession('Volný trénink')}
+function startPlan(id){let p=db.plans.find(x=>x.id===id);if(p)beginSession(p.name)}
+function addExercise(){let n=document.getElementById('exerciseName').value.trim();if(!n)return alert('Zadej název cviku.');db.exercises.push({id:uid(),name:n,group:document.getElementById('exerciseGroup').value});document.getElementById('exerciseName').value='';save()}
+function deleteExercise(id){if(confirm('Smazat cvik z knihovny?')){db.exercises=db.exercises.filter(x=>x.id!==id);save()}}
+function addExerciseToSession(){let id=Number(document.getElementById('exerciseSelect').value),e=db.exercises.find(x=>x.id===id);if(!e)return;active.exercises.push({id:uid(),name:e.name,group:e.group,sets:[{kg:'',reps:''},{kg:'',reps:''},{kg:'',reps:''}]});renderSession()}
+function addSet(id){let e=active.exercises.find(x=>x.id===id);e.sets.push({kg:'',reps:''});renderSession()}
+function removeSessionExercise(id){active.exercises=active.exercises.filter(x=>x.id!==id);renderSession()}
+function updateSet(eid,i,key,val){let e=active?.exercises.find(x=>x.id===eid);if(e)e.sets[i][key]=val}
+function renderSession(){if(!active)return;let sel=document.getElementById('exerciseSelect');sel.innerHTML=db.exercises.map(e=>`<option value="${e.id}">${esc(e.name)} · ${esc(e.group)}</option>`).join('');document.getElementById('sessionExercises').innerHTML=active.exercises.map(e=>`<div class="card"><div class="row"><h2>${esc(e.name)}</h2><button class="secondary" onclick="removeSessionExercise(${e.id})">Odebrat</button></div>${e.sets.map((s,i)=>`<div class="setrow"><div><label>Série ${i+1} · kg</label><input type="number" step=".5" inputmode="decimal" value="${esc(s.kg)}" onchange="updateSet(${e.id},${i},'kg',this.value)"></div><div><label>Opakování</label><input type="number" inputmode="numeric" value="${esc(s.reps)}" onchange="updateSet(${e.id},${i},'reps',this.value)"></div><div><label>&nbsp;</label><button class="secondary" onclick="startRest(90)">Pauza</button></div></div>`).join('')}<button class="secondary full" onclick="addSet(${e.id})">+ PŘIDAT SÉRII</button></div>`).join('')}
+function finishSession(){if(!active)return;document.activeElement?.blur();if(!active.exercises.length&&!confirm('Trénink neobsahuje žádné cviky. Uložit i tak?'))return;clearInterval(elapsedTimer);stopRest();active.finished=new Date().toISOString();active.duration=Math.round((Date.now()-sessionStart)/60000);db.history.unshift(active);active=null;save();showPage('history')}
+function cancelSession(){if(confirm('Zrušit tento trénink bez uložení?')){clearInterval(elapsedTimer);stopRest();active=null;showPage('home')}}
+function startRest(sec){clearInterval(restTimer);restEnd=Date.now()+sec*1000;tickRest();restTimer=setInterval(tickRest,250)}
+function tickRest(){let s=Math.max(0,Math.ceil((restEnd-Date.now())/1000));document.getElementById('timerDisplay').textContent=fmt(s);if(!s){stopRest();if(navigator.vibrate)navigator.vibrate([200,100,200])}}
+function stopRest(){clearInterval(restTimer);restTimer=null;document.getElementById('timerDisplay').textContent='01:30'}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function addMeasurement(){let w=Number(document.getElementById('weightInput').value),wa=document.getElementById('waistInput').value;if(!w||w<20||w>400)return alert('Zadej platnou váhu.');db.measurements.unshift({date:new Date().toISOString(),weight:w,waist:wa?Number(wa):null});document.getElementById('weightInput').value='';document.getElementById('waistInput').value='';save()}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-gym-zaloha-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
+function importData(){let f=document.getElementById('importFile').files[0];if(!f)return alert('Nejdřív vyber záložní soubor.');let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.plans||!x.exercises||!x.history||!x.measurements)throw Error();if(confirm('Obnovení přepíše aktuální data. Pokračovat?')){db=x;save();alert('Záloha obnovena.')}}catch(e){alert('Soubor není platná záloha MY GYM.')}};r.readAsText(f)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){document.getElementById('plansList').innerHTML=db.plans.length?db.plans.map(p=>`<div class="card"><h2>${esc(p.name)}</h2><p class="muted small">${esc(p.note||'Vlastní trénink')}</p><div class="actions"><button onclick="startPlan(${p.id})">SPUSTIT</button><button class="danger" onclick="deletePlan(${p.id})">Smazat</button></div></div>`).join(''):'<div class="empty">Zatím nemáš vytvořený žádný trénink.</div>';
+document.getElementById('libraryList').innerHTML=db.exercises.map(e=>`<div class="item row"><div><b>${esc(e.name)}</b><div class="muted small">${esc(e.group)}</div></div><button class="secondary" onclick="deleteExercise(${e.id})">Smazat</button></div>`).join('');
+document.getElementById('historyList').innerHTML=db.history.length?db.history.map(h=>`<div class="item"><b>${esc(h.name)}</b><div class="muted small">${new Date(h.finished).toLocaleString('cs-CZ')} · ${h.duration||0} min · ${h.exercises.length} cviků</div>${h.exercises.map(e=>`<div class="small muted">${esc(e.name)}: ${e.sets.map(s=>(s.kg||'—')+' kg × '+(s.reps||'—')).join(', ')}</div>`).join('')}</div>`).join(''):'<div class="empty">Historie se zobrazí po prvním tréninku.</div>';
+document.getElementById('measurements').innerHTML=db.measurements.map(m=>`<div class="item small">${new Date(m.date).toLocaleDateString('cs-CZ')} · <b>${m.weight} kg</b>${m.waist?' · pas '+m.waist+' cm':''}</div>`).join('');
+document.getElementById('totalWorkouts').textContent=db.history.length;let week=Date.now()-7*86400000;document.getElementById('weekWorkouts').textContent=db.history.filter(h=>new Date(h.finished).getTime()>week).length;document.getElementById('currentWeight').textContent=db.measurements[0]?db.measurements[0].weight+' kg':'—';
+let prs={};db.history.forEach(h=>h.exercises.forEach(e=>e.sets.forEach(s=>{let k=Number(s.kg);if(k>0)prs[e.name]=Math.max(prs[e.name]||0,k)})));document.getElementById('prs').textContent=Object.keys(prs).length;
+document.getElementById('recent').textContent=db.history[0]?db.history[0].name+' · '+new Date(db.history[0].finished).toLocaleDateString('cs-CZ'):'Zatím tu nejsou žádné tréninky.'}
+render();
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
