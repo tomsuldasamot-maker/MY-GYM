@@ -112,4 +112,28 @@ document.getElementById('recent').textContent=db.history[0]?db.history[0].name+'
 render();
 if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 </script>
+body {
+  background:
+    linear-gradient(rgba(10,12,16,0.68), rgba(10,12,16,0.78)),
+    url('./gym-background.jpg') center center / cover fixed no-repeat;
+  background-color: #101214;
+}
+
+header {
+  background: rgba(15,18,23,0.88);
+  backdrop-filter: blur(8px);
+}
+
+nav {
+  background: rgba(15,18,23,0.92);
+  backdrop-filter: blur(8px);
+}
+
+.card {
+  background: rgba(27,31,34,0.88);
+}
+
+.stat {
+  background: rgba(36,42,46,0.85);
+}
 </body></html>
